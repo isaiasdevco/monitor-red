@@ -2,15 +2,21 @@
 
 from collections import Counter
 
+from django.shortcuts import get_object_or_404
 from rest_framework import generics
+from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from monitor_red.geoip import paises_de
 from monitor_red.historial import resumen_por_programa
-from monitor_red.models import ConexionVista
+from monitor_red.models import AlertaProgramaNuevo, ConexionVista
 from monitor_red.recolector import obtener_conexiones
-from monitor_red.serializers import ConexionActivaSerializer, ConexionVistaSerializer
+from monitor_red.serializers import (
+    AlertaSerializer,
+    ConexionActivaSerializer,
+    ConexionVistaSerializer,
+)
 
 
 class HistorialView(generics.ListAPIView):
@@ -89,3 +95,35 @@ class ActivasView(APIView):
         return Response(
             ConexionActivaSerializer(conexiones, many=True, context=contexto).data
         )
+
+
+class AlertasView(generics.ListAPIView):
+    """GET /api/alertas/?pendientes=1
+
+    Programas que se conectaron por primera vez. Con ?pendientes=1 solo las
+    que todavía no se marcaron como vistas.
+    """
+
+    serializer_class = AlertaSerializer
+
+    def get_queryset(self):
+        consulta = AlertaProgramaNuevo.objects.all()
+        if self.request.query_params.get("pendientes") == "1":
+            consulta = consulta.filter(vista=False)
+        return consulta
+
+
+@api_view(["POST"])
+def marcar_alerta_vista(request, pk):
+    """POST /api/alertas/<id>/vista/"""
+    alerta = get_object_or_404(AlertaProgramaNuevo, pk=pk)
+    alerta.vista = True
+    alerta.save(update_fields=["vista"])
+    return Response(AlertaSerializer(alerta).data)
+
+
+@api_view(["POST"])
+def marcar_todas_vistas(request):
+    """POST /api/alertas/vistas/ — marca todas como vistas."""
+    cantidad = AlertaProgramaNuevo.objects.filter(vista=False).update(vista=True)
+    return Response({"marcadas": cantidad})

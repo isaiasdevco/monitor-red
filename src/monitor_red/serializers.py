@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from monitor_red.models import ConexionVista
+from monitor_red.models import AlertaProgramaNuevo, ConexionVista
 
 
 class ConPaisMixin(serializers.Serializer):
@@ -53,3 +53,9 @@ class ConexionActivaSerializer(ConPaisMixin):
     ip_remota = serializers.CharField()
     puerto_remoto = serializers.IntegerField()
     estado = serializers.CharField()
+
+
+class AlertaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AlertaProgramaNuevo
+        fields = ["id", "programa", "ip_remota", "puerto_remoto", "creada", "vista"]
