@@ -50,3 +50,20 @@ class UbicacionIP(models.Model):
 
     def __str__(self) -> str:
         return f"{self.ip} ({self.pais})"
+
+
+class AlertaProgramaNuevo(models.Model):
+    """Aviso de que un programa se conectó a internet por primera vez."""
+
+    programa = models.CharField(max_length=255, unique=True)
+    ip_remota = models.CharField(max_length=45)
+    puerto_remoto = models.PositiveIntegerField()
+    creada = models.DateTimeField()
+    vista = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "alertas_programa_nuevo"
+        ordering = ["-creada"]
+
+    def __str__(self) -> str:
+        return f"Programa nuevo: {self.programa}"
