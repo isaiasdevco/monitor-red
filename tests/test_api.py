@@ -120,3 +120,16 @@ def test_paises_cuenta_destinos_por_pais(cliente):
 
     assert datos[0] == {"codigo_pais": "US", "pais": "United States", "destinos": 2}
     assert {"codigo_pais": "", "pais": "Desconocido", "destinos": 1} in datos
+
+
+def test_activas_en_modo_demo_no_lee_la_pc(cliente, monkeypatch, settings):
+    from monitor_red.demo import cargar_demo
+
+    settings.DEMO = True
+    cargar_demo()
+    monkeypatch.setattr(views, "obtener_conexiones", lambda: pytest.fail("leyó la PC"))
+
+    datos = cliente.get("/api/activas/").json()
+
+    assert len(datos) == 25
+    assert all(d["pais"] for d in datos)
