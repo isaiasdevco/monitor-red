@@ -31,3 +31,22 @@ class ConexionVista(models.Model):
 
     def __str__(self) -> str:
         return f"{self.programa} -> {self.ip_remota}:{self.puerto_remoto}"
+
+
+class UbicacionIP(models.Model):
+    """País de una IP, guardado para no volver a consultarlo.
+
+    Las IPs de un mismo servicio (Google, Microsoft...) casi no cambian de país,
+    así que basta con preguntarlo una sola vez.
+    """
+
+    ip = models.CharField(max_length=45, unique=True)
+    codigo_pais = models.CharField(max_length=2, blank=True)
+    pais = models.CharField(max_length=100)
+    consultada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "ubicaciones_ip"
+
+    def __str__(self) -> str:
+        return f"{self.ip} ({self.pais})"
