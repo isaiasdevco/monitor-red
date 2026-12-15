@@ -5,7 +5,7 @@ from datetime import datetime
 import time
 
 from monitor_red.base_datos import RUTA_POR_DEFECTO, crear_motor
-from monitor_red.historial import guardar
+from monitor_red.historial import destinos_de, guardar, resumen_por_programa
 from monitor_red.recolector import Conexion, obtener_conexiones
 
 COLUMNAS = [
@@ -23,11 +23,15 @@ def _recortar(texto: str, ancho: int) -> str:
     return texto[: ancho - 3] + "..."
 
 
-def _destino(c: Conexion) -> str:
+def _destino_texto(ip: str, puerto: int) -> str:
     # Las IPv6 llevan corchetes para no confundir el puerto
-    if ":" in c.ip_remota:
-        return f"[{c.ip_remota}]:{c.puerto_remoto}"
-    return f"{c.ip_remota}:{c.puerto_remoto}"
+    if ":" in ip:
+        return f"[{ip}]:{puerto}"
+    return f"{ip}:{puerto}"
+
+
+def _destino(c: Conexion) -> str:
+    return _destino_texto(c.ip_remota, c.puerto_remoto)
 
 
 def formatear_tabla(conexiones: list[Conexion]) -> str:
@@ -70,6 +74,33 @@ def vigilar(ruta_db: str, intervalo: int, veces: int | None) -> None:
         print("\nDetenido.")
 
 
+def mostrar_historial(ruta_db: str, programa: str | None) -> None:
+    motor = crear_motor(ruta_db)
+    formato = "%Y-%m-%d %H:%M"
+
+    if programa:
+        filas = destinos_de(motor, programa)
+        if not filas:
+            print(f"No hay historial para '{programa}'.")
+            return
+        print(f"{'Programa':<24} {'Destino':<42} {'Visto':>6}  Última vez")
+        for f in filas:
+            destino = _destino_texto(f.ip_remota, f.puerto_remoto)
+            print(
+                f"{_recortar(f.programa, 24)} {_recortar(destino, 42)} "
+                f"{f.veces_vista:>6}  {f.ultima_vez.strftime(formato)}"
+            )
+        return
+
+    resumen = resumen_por_programa(motor)
+    if not resumen:
+        print("El historial está vacío. Usa 'monitor-red vigilar' primero.")
+        return
+    print(f"{'Programa':<30} {'Destinos':>8}  Última vez")
+    for nombre, destinos, ultima in resumen:
+        print(f"{_recortar(nombre, 30)} {destinos:>8}  {ultima.strftime(formato)}")
+
+
 def crear_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Muestra qué programas se conectan a internet."
@@ -91,6 +122,9 @@ def crear_parser() -> argparse.ArgumentParser:
     vig.add_argument(
         "-n", "--veces", type=int, help="cantidad de revisiones (sin límite por defecto)"
     )
+
+    his = sub.add_parser("historial", help="ver lo guardado en el historial")
+    his.add_argument("-p", "--programa", help="ver los destinos de un programa")
     return parser
 
 
@@ -99,6 +133,8 @@ def main(argv: list[str] | None = None) -> None:
 
     if args.comando == "vigilar":
         vigilar(args.db, args.intervalo, args.veces)
+    elif args.comando == "historial":
+        mostrar_historial(args.db, args.programa)
     else:
         programa = getattr(args, "programa", None)
         print(formatear_tabla(filtrar(obtener_conexiones(), programa)))
