@@ -46,3 +46,20 @@ def test_tabla_recorta_nombres_largos():
     tabla = formatear_tabla([crear_conexion(programa="x" * 40)])
 
     assert "x" * 21 + "..." in tabla
+
+
+def test_parser_vigilar_con_valores_por_defecto():
+    from monitor_red.cli import crear_parser
+
+    args = crear_parser().parse_args(["vigilar"])
+
+    assert args.comando == "vigilar"
+    assert args.intervalo == 10
+    assert args.veces is None
+    assert args.db == "monitor_red.db"
+
+
+def test_parser_sin_comando_es_ver():
+    from monitor_red.cli import crear_parser
+
+    assert crear_parser().parse_args([]).comando is None
