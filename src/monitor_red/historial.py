@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from monitor_red.base_datos import ConexionVista
@@ -56,3 +56,32 @@ def guardar(
         sesion.expunge_all()
 
     return nuevas
+
+
+def resumen_por_programa(motor: Engine) -> list[tuple[str, int, datetime]]:
+    """Devuelve (programa, destinos distintos, última vez visto), ordenado
+    por los programas que se conectan a más destinos."""
+    consulta = (
+        select(
+            ConexionVista.programa,
+            func.count(ConexionVista.id).label("destinos"),
+            func.max(ConexionVista.ultima_vez).label("ultima_vez"),
+        )
+        .group_by(ConexionVista.programa)
+        .order_by(func.count(ConexionVista.id).desc(), ConexionVista.programa)
+    )
+    with Session(motor) as sesion:
+        return [tuple(fila) for fila in sesion.execute(consulta)]
+
+
+def destinos_de(motor: Engine, programa: str) -> list[ConexionVista]:
+    """Todos los destinos de un programa, del más reciente al más antiguo."""
+    consulta = (
+        select(ConexionVista)
+        .where(ConexionVista.programa.ilike(f"%{programa}%"))
+        .order_by(ConexionVista.ultima_vez.desc())
+    )
+    with Session(motor) as sesion:
+        filas = list(sesion.scalars(consulta))
+        sesion.expunge_all()
+    return filas
