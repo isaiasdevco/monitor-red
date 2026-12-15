@@ -15,8 +15,8 @@ import urllib.request
 
 from monitor_red.models import UbicacionIP
 
-# Sin lang=es: en espaÃ±ol devuelve nombres largos como
-# "Estados Unidos de AmÃ©rica (los)". El panel traduce con el cÃ³digo del paÃ­s.
+# Sin lang=es: en español devuelve nombres largos como
+# "Estados Unidos de América (los)". El panel traduce con el código del país.
 URL_LOTE = "http://ip-api.com/batch?fields=status,country,countryCode,query"
 MAXIMO_POR_LOTE = 100  # límite de ip-api.com
 RED_LOCAL = ("", "Red local")

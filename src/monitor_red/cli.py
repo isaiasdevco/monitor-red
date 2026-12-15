@@ -97,7 +97,7 @@ def vigilar(intervalo: int, veces: int | None) -> None:
                 destino = _destino_texto(fila.ip_remota, fila.puerto_remoto)
                 print(f"    + {fila.programa} -> {destino}{pais}")
             for alerta in alertas:
-                print(f"    Â¡AVISO! {alerta.programa} se conectÃ³ a internet por primera vez")
+                print(f"    ¡AVISO! {alerta.programa} se conectó a internet por primera vez")
             if veces is None or revision < veces:
                 time.sleep(intervalo)
     except KeyboardInterrupt:

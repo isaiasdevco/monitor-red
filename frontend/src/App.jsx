@@ -55,7 +55,7 @@ export default function App() {
           filas={filasProgramas}
         />
         <GraficoBarras
-          titulo="Destinos por paÃ­s"
+          titulo="Destinos por país"
           unidad="destinos"
           filas={filasPaises}
         />
