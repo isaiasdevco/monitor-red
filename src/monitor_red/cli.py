@@ -74,6 +74,7 @@ def vigilar(intervalo: int, veces: int | None) -> None:
     """Revisa las conexiones cada cierto tiempo y las guarda en el historial."""
     from django.conf import settings
 
+    from monitor_red.alertas import crear_alertas, programas_conocidos
     from monitor_red.geoip import paises_de, resolver_paises
     from monitor_red.historial import guardar
 
@@ -83,7 +84,9 @@ def vigilar(intervalo: int, veces: int | None) -> None:
     try:
         while veces is None or revision < veces:
             revision += 1
+            conocidos = programas_conocidos()
             nuevas = guardar(obtener_conexiones())
+            alertas = crear_alertas(nuevas, conocidos)
             hora = datetime.now().strftime("%H:%M:%S")
             print(f"[{hora}] revisión {revision}: {len(nuevas)} destinos nuevos")
             resolver_paises([fila.ip_remota for fila in nuevas])
@@ -93,6 +96,8 @@ def vigilar(intervalo: int, veces: int | None) -> None:
                 pais = f" ({ubicacion.pais})" if ubicacion else ""
                 destino = _destino_texto(fila.ip_remota, fila.puerto_remoto)
                 print(f"    + {fila.programa} -> {destino}{pais}")
+            for alerta in alertas:
+                print(f"    Â¡AVISO! {alerta.programa} se conectÃ³ a internet por primera vez")
             if veces is None or revision < veces:
                 time.sleep(intervalo)
     except KeyboardInterrupt:
