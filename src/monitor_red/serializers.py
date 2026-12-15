@@ -3,7 +3,29 @@ from rest_framework import serializers
 from monitor_red.models import ConexionVista
 
 
-class ConexionVistaSerializer(serializers.ModelSerializer):
+class ConPaisMixin(serializers.Serializer):
+    """Agrega el país de la IP remota.
+
+    La vista pasa en el contexto un diccionario {ip: UbicacionIP} cargado con
+    una sola consulta, para no hacer una consulta por cada fila.
+    """
+
+    codigo_pais = serializers.SerializerMethodField()
+    pais = serializers.SerializerMethodField()
+
+    def _ubicacion(self, obj):
+        return self.context.get("paises", {}).get(obj.ip_remota)
+
+    def get_codigo_pais(self, obj):
+        ubicacion = self._ubicacion(obj)
+        return ubicacion.codigo_pais if ubicacion else None
+
+    def get_pais(self, obj):
+        ubicacion = self._ubicacion(obj)
+        return ubicacion.pais if ubicacion else None
+
+
+class ConexionVistaSerializer(ConPaisMixin, serializers.ModelSerializer):
     class Meta:
         model = ConexionVista
         fields = [
@@ -12,13 +34,15 @@ class ConexionVistaSerializer(serializers.ModelSerializer):
             "protocolo",
             "ip_remota",
             "puerto_remoto",
+            "codigo_pais",
+            "pais",
             "primera_vez",
             "ultima_vez",
             "veces_vista",
         ]
 
 
-class ConexionActivaSerializer(serializers.Serializer):
+class ConexionActivaSerializer(ConPaisMixin):
     """Convierte una Conexion del recolector (no es un modelo, viene de psutil)."""
 
     pid = serializers.IntegerField(allow_null=True)
