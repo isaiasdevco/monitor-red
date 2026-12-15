@@ -15,7 +15,7 @@ import urllib.request
 
 from monitor_red.models import UbicacionIP
 
-URL_LOTE = "http://ip-api.com/batch?fields=status,country,countryCode,query"
+URL_LOTE = "http://ip-api.com/batch?fields=status,country,countryCode,query&lang=es"
 MAXIMO_POR_LOTE = 100  # límite de ip-api.com
 RED_LOCAL = ("", "Red local")
 

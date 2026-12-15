@@ -74,6 +74,7 @@ def vigilar(intervalo: int, veces: int | None) -> None:
     """Revisa las conexiones cada cierto tiempo y las guarda en el historial."""
     from django.conf import settings
 
+    from monitor_red.geoip import paises_de, resolver_paises
     from monitor_red.historial import guardar
 
     ruta_db = settings.DATABASES["default"]["NAME"]
@@ -85,8 +86,13 @@ def vigilar(intervalo: int, veces: int | None) -> None:
             nuevas = guardar(obtener_conexiones())
             hora = datetime.now().strftime("%H:%M:%S")
             print(f"[{hora}] revisión {revision}: {len(nuevas)} destinos nuevos")
+            resolver_paises([fila.ip_remota for fila in nuevas])
+            paises = paises_de(fila.ip_remota for fila in nuevas)
             for fila in nuevas:
-                print(f"    + {fila.programa} -> {fila.ip_remota}:{fila.puerto_remoto}")
+                ubicacion = paises.get(fila.ip_remota)
+                pais = f" ({ubicacion.pais})" if ubicacion else ""
+                destino = _destino_texto(fila.ip_remota, fila.puerto_remoto)
+                print(f"    + {fila.programa} -> {destino}{pais}")
             if veces is None or revision < veces:
                 time.sleep(intervalo)
     except KeyboardInterrupt:
