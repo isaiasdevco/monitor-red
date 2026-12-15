@@ -56,7 +56,7 @@ def test_parser_vigilar_con_valores_por_defecto():
     assert args.comando == "vigilar"
     assert args.intervalo == 10
     assert args.veces is None
-    assert args.db == "monitor_red.db"
+    assert args.db is None
 
 
 def test_parser_sin_comando_es_ver():

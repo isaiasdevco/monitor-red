@@ -2,10 +2,9 @@
 
 import argparse
 from datetime import datetime
+import os
 import time
 
-from monitor_red.base_datos import RUTA_POR_DEFECTO, crear_motor
-from monitor_red.historial import destinos_de, guardar, resumen_por_programa
 from monitor_red.recolector import Conexion, obtener_conexiones
 
 COLUMNAS = [
@@ -55,15 +54,35 @@ def filtrar(conexiones: list[Conexion], programa: str | None) -> list[Conexion]:
     return [c for c in conexiones if buscado in c.programa.lower()]
 
 
-def vigilar(ruta_db: str, intervalo: int, veces: int | None) -> None:
+def preparar_django(ruta_db: str | None = None) -> None:
+    """Configura Django y crea las tablas si todavía no existen.
+
+    La CLI usa los mismos modelos que la API, así ambas leen el mismo historial.
+    """
+    if ruta_db:
+        os.environ["MONITOR_RED_DB"] = ruta_db
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+
+    import django
+    from django.core.management import call_command
+
+    django.setup()
+    call_command("migrate", verbosity=0)
+
+
+def vigilar(intervalo: int, veces: int | None) -> None:
     """Revisa las conexiones cada cierto tiempo y las guarda en el historial."""
-    motor = crear_motor(ruta_db)
+    from django.conf import settings
+
+    from monitor_red.historial import guardar
+
+    ruta_db = settings.DATABASES["default"]["NAME"]
     print(f"Guardando en {ruta_db} cada {intervalo} s. Ctrl+C para detener.")
     revision = 0
     try:
         while veces is None or revision < veces:
             revision += 1
-            nuevas = guardar(motor, obtener_conexiones())
+            nuevas = guardar(obtener_conexiones())
             hora = datetime.now().strftime("%H:%M:%S")
             print(f"[{hora}] revisión {revision}: {len(nuevas)} destinos nuevos")
             for fila in nuevas:
@@ -74,12 +93,13 @@ def vigilar(ruta_db: str, intervalo: int, veces: int | None) -> None:
         print("\nDetenido.")
 
 
-def mostrar_historial(ruta_db: str, programa: str | None) -> None:
-    motor = crear_motor(ruta_db)
+def mostrar_historial(programa: str | None) -> None:
+    from monitor_red.historial import destinos_de, resumen_por_programa
+
     formato = "%Y-%m-%d %H:%M"
 
     if programa:
-        filas = destinos_de(motor, programa)
+        filas = destinos_de(programa)
         if not filas:
             print(f"No hay historial para '{programa}'.")
             return
@@ -92,7 +112,7 @@ def mostrar_historial(ruta_db: str, programa: str | None) -> None:
             )
         return
 
-    resumen = resumen_por_programa(motor)
+    resumen = resumen_por_programa()
     if not resumen:
         print("El historial está vacío. Usa 'monitor-red vigilar' primero.")
         return
@@ -106,7 +126,7 @@ def crear_parser() -> argparse.ArgumentParser:
         description="Muestra qué programas se conectan a internet."
     )
     parser.add_argument(
-        "--db", default=RUTA_POR_DEFECTO, help="archivo SQLite del historial"
+        "--db", help="archivo SQLite del historial (por defecto monitor_red.db)"
     )
     sub = parser.add_subparsers(dest="comando")
 
@@ -132,9 +152,11 @@ def main(argv: list[str] | None = None) -> None:
     args = crear_parser().parse_args(argv)
 
     if args.comando == "vigilar":
-        vigilar(args.db, args.intervalo, args.veces)
+        preparar_django(args.db)
+        vigilar(args.intervalo, args.veces)
     elif args.comando == "historial":
-        mostrar_historial(args.db, args.programa)
+        preparar_django(args.db)
+        mostrar_historial(args.programa)
     else:
         programa = getattr(args, "programa", None)
         print(formatear_tabla(filtrar(obtener_conexiones(), programa)))
