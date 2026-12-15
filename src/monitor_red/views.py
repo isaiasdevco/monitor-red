@@ -1,7 +1,10 @@
 """Vistas de la API REST. Solo leen datos: quien escribe es 'monitor-red vigilar'."""
 
 from rest_framework import generics
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
+from monitor_red.historial import resumen_por_programa
 from monitor_red.models import ConexionVista
 from monitor_red.serializers import ConexionVistaSerializer
 
@@ -20,3 +23,18 @@ class HistorialView(generics.ListAPIView):
         if programa:
             consulta = consulta.filter(programa__icontains=programa)
         return consulta
+
+
+class ProgramasView(APIView):
+    """GET /api/programas/
+
+    Resumen por programa: cuántos destinos distintos tuvo y cuándo se vio por
+    última vez. Es lo que usa el gráfico del panel.
+    """
+
+    def get(self, request):
+        datos = [
+            {"programa": programa, "destinos": destinos, "ultima_vez": ultima}
+            for programa, destinos, ultima in resumen_por_programa()
+        ]
+        return Response(datos)
