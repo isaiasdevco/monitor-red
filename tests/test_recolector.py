@@ -40,3 +40,24 @@ def test_proceso_inexistente(monkeypatch):
     monkeypatch.setattr(psutil, "Process", lanzar)
 
     assert recolector.nombre_del_proceso(99999) == "Proceso terminado"
+
+
+def test_ignora_conexiones_locales(monkeypatch):
+    falsas = [
+        ConexionPsutil(
+            1, 2, socket.SOCK_STREAM,
+            Direccion("127.0.0.1", 50000), Direccion("127.0.0.1", 8080),
+            "ESTABLISHED", 200,
+        ),
+    ]
+    monkeypatch.setattr(psutil, "net_connections", lambda kind: falsas)
+    monkeypatch.setattr(recolector, "nombre_del_proceso", lambda pid: "prueba.exe")
+
+    assert recolector.obtener_conexiones() == []
+    assert len(recolector.obtener_conexiones(incluir_locales=True)) == 1
+
+
+def test_es_local():
+    assert recolector.es_local("127.0.0.1")
+    assert recolector.es_local("::1")
+    assert not recolector.es_local("8.8.8.8")

@@ -1,6 +1,7 @@
 """Lee las conexiones de red activas del sistema usando psutil."""
 
 from dataclasses import dataclass
+import ipaddress
 import socket
 
 import psutil
@@ -38,13 +39,27 @@ def nombre_del_proceso(pid: int | None) -> str:
         return "Acceso denegado"
 
 
-def obtener_conexiones() -> list[Conexion]:
-    """Lista solo las conexiones que tienen una dirección remota."""
+def es_local(ip: str) -> bool:
+    """True si la IP es de la propia computadora (127.0.0.1, ::1)."""
+    try:
+        return ipaddress.ip_address(ip).is_loopback
+    except ValueError:
+        return False
+
+
+def obtener_conexiones(incluir_locales: bool = False) -> list[Conexion]:
+    """Lista las conexiones que tienen una dirección remota.
+
+    Por defecto ignora las conexiones de la PC consigo misma, porque no salen
+    a internet y solo agregan ruido.
+    """
     conexiones = []
     nombres: dict[int | None, str] = {}
 
     for c in psutil.net_connections(kind="inet"):
         if not c.raddr:
+            continue
+        if not incluir_locales and es_local(c.raddr.ip):
             continue
 
         if c.pid not in nombres:
