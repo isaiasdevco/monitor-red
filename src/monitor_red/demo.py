@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 import random
 
 from monitor_red.models import AlertaProgramaNuevo, ConexionVista, UbicacionIP
+from monitor_red.recolector import Conexion
 
 # (programa, cantidad de destinos, país donde suelen estar sus servidores)
 PROGRAMAS = [
@@ -82,3 +83,26 @@ def cargar_demo(semilla: int = 7) -> int:
         UbicacionIP(ip=ip, codigo_pais=c, pais=p) for ip, (c, p) in ubicaciones.items()
     )
     return len(filas)
+
+
+def conexiones_de_ejemplo(cantidad: int = 25) -> list[Conexion]:
+    """Simula las conexiones activas con los destinos más recientes del historial.
+
+    La usa la API cuando MONITOR_RED_DEMO=1, para mostrar el panel (o sacar
+    capturas) sin exponer las conexiones reales de la PC.
+    """
+    conexiones = []
+    for i, fila in enumerate(ConexionVista.objects.order_by("-ultima_vez")[:cantidad]):
+        conexiones.append(
+            Conexion(
+                pid=1000 + 4 * (sum(map(ord, fila.programa)) % 2000),
+                programa=fila.programa,
+                protocolo=fila.protocolo,
+                ip_local="192.168.1.20",
+                puerto_local=50000 + i,
+                ip_remota=fila.ip_remota,
+                puerto_remoto=fila.puerto_remoto,
+                estado="ESTABLISHED" if fila.protocolo == "TCP" else "NONE",
+            )
+        )
+    return conexiones

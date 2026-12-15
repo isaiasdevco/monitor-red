@@ -45,6 +45,9 @@ USE_I18N = True
 # Las horas se guardan como hora local de la PC, igual que antes con SQLAlchemy
 USE_TZ = False
 
+# Con MONITOR_RED_DEMO=1 la tabla en vivo usa los datos de ejemplo
+DEMO = os.environ.get("MONITOR_RED_DEMO") == "1"
+
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

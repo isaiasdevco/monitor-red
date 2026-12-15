@@ -2,12 +2,14 @@
 
 from collections import Counter
 
+from django.conf import settings
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from monitor_red.demo import conexiones_de_ejemplo
 from monitor_red.geoip import paises_de
 from monitor_red.historial import resumen_por_programa
 from monitor_red.models import AlertaProgramaNuevo, ConexionVista
@@ -90,7 +92,11 @@ class ActivasView(APIView):
     """
 
     def get(self, request):
-        conexiones = sorted(obtener_conexiones(), key=lambda c: c.programa.lower())
+        if settings.DEMO:
+            leidas = conexiones_de_ejemplo()
+        else:
+            leidas = obtener_conexiones()
+        conexiones = sorted(leidas, key=lambda c: c.programa.lower())
         contexto = {"paises": paises_de(c.ip_remota for c in conexiones)}
         return Response(
             ConexionActivaSerializer(conexiones, many=True, context=contexto).data
