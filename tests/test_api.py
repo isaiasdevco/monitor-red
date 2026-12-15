@@ -5,6 +5,7 @@ from rest_framework.test import APIClient
 
 from monitor_red import views
 from monitor_red.historial import guardar
+from monitor_red.models import UbicacionIP
 from monitor_red.recolector import Conexion
 
 pytestmark = pytest.mark.django_db
@@ -90,3 +91,32 @@ def test_la_api_no_acepta_escribir(cliente):
     respuesta = cliente.post("/api/historial/", {"programa": "x"})
 
     assert respuesta.status_code == 405
+
+
+def test_historial_incluye_el_pais(cliente):
+    UbicacionIP.objects.create(ip="142.250.0.1", codigo_pais="US", pais="United States")
+    guardar([crear_conexion(), crear_conexion("code.exe", "9.9.9.9")], LUNES)
+
+    datos = {d["ip_remota"]: d for d in cliente.get("/api/historial/").json()}
+
+    assert datos["142.250.0.1"]["codigo_pais"] == "US"
+    assert datos["9.9.9.9"]["pais"] is None
+
+
+def test_paises_cuenta_destinos_por_pais(cliente):
+    UbicacionIP.objects.create(ip="1.1.1.1", codigo_pais="AU", pais="Australia")
+    UbicacionIP.objects.create(ip="8.8.8.8", codigo_pais="US", pais="United States")
+    guardar(
+        [
+            crear_conexion("chrome.exe", "8.8.8.8"),
+            crear_conexion("code.exe", "8.8.8.8"),
+            crear_conexion("code.exe", "1.1.1.1"),
+            crear_conexion("code.exe", "9.9.9.9"),
+        ],
+        LUNES,
+    )
+
+    datos = cliente.get("/api/paises/").json()
+
+    assert datos[0] == {"codigo_pais": "US", "pais": "United States", "destinos": 2}
+    assert {"codigo_pais": "", "pais": "Desconocido", "destinos": 1} in datos
