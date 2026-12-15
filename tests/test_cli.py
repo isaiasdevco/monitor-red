@@ -1,3 +1,5 @@
+import pytest
+
 from monitor_red.cli import filtrar, formatear_tabla
 from monitor_red.recolector import Conexion
 
@@ -63,3 +65,16 @@ def test_parser_sin_comando_es_ver():
     from monitor_red.cli import crear_parser
 
     assert crear_parser().parse_args([]).comando is None
+
+
+@pytest.mark.django_db
+def test_demo_carga_datos_de_ejemplo():
+    from monitor_red.demo import cargar_demo
+    from monitor_red.models import AlertaProgramaNuevo, ConexionVista, UbicacionIP
+
+    creados = cargar_demo()
+    cargar_demo()  # se puede repetir sin duplicar
+
+    assert ConexionVista.objects.count() == creados
+    assert UbicacionIP.objects.count() == creados
+    assert AlertaProgramaNuevo.objects.filter(vista=False).count() == 2
