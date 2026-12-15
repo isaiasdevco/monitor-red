@@ -1,7 +1,11 @@
 """Muestra las conexiones activas en una tabla en la consola."""
 
 import argparse
+from datetime import datetime
+import time
 
+from monitor_red.base_datos import RUTA_POR_DEFECTO, crear_motor
+from monitor_red.historial import guardar
 from monitor_red.recolector import Conexion, obtener_conexiones
 
 COLUMNAS = [
@@ -47,17 +51,57 @@ def filtrar(conexiones: list[Conexion], programa: str | None) -> list[Conexion]:
     return [c for c in conexiones if buscado in c.programa.lower()]
 
 
-def main() -> None:
+def vigilar(ruta_db: str, intervalo: int, veces: int | None) -> None:
+    """Revisa las conexiones cada cierto tiempo y las guarda en el historial."""
+    motor = crear_motor(ruta_db)
+    print(f"Guardando en {ruta_db} cada {intervalo} s. Ctrl+C para detener.")
+    revision = 0
+    try:
+        while veces is None or revision < veces:
+            revision += 1
+            nuevas = guardar(motor, obtener_conexiones())
+            hora = datetime.now().strftime("%H:%M:%S")
+            print(f"[{hora}] revisión {revision}: {len(nuevas)} destinos nuevos")
+            for fila in nuevas:
+                print(f"    + {fila.programa} -> {fila.ip_remota}:{fila.puerto_remoto}")
+            if veces is None or revision < veces:
+                time.sleep(intervalo)
+    except KeyboardInterrupt:
+        print("\nDetenido.")
+
+
+def crear_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Muestra qué programas se conectan a internet."
     )
     parser.add_argument(
+        "--db", default=RUTA_POR_DEFECTO, help="archivo SQLite del historial"
+    )
+    sub = parser.add_subparsers(dest="comando")
+
+    ver = sub.add_parser("ver", help="ver las conexiones activas (por defecto)")
+    ver.add_argument(
         "-p", "--programa", help="mostrar solo los programas que contengan este texto"
     )
-    args = parser.parse_args()
 
-    conexiones = filtrar(obtener_conexiones(), args.programa)
-    print(formatear_tabla(conexiones))
+    vig = sub.add_parser("vigilar", help="guardar las conexiones cada cierto tiempo")
+    vig.add_argument(
+        "-i", "--intervalo", type=int, default=10, help="segundos entre revisiones"
+    )
+    vig.add_argument(
+        "-n", "--veces", type=int, help="cantidad de revisiones (sin límite por defecto)"
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = crear_parser().parse_args(argv)
+
+    if args.comando == "vigilar":
+        vigilar(args.db, args.intervalo, args.veces)
+    else:
+        programa = getattr(args, "programa", None)
+        print(formatear_tabla(filtrar(obtener_conexiones(), programa)))
 
 
 if __name__ == "__main__":
