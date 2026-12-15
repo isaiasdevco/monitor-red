@@ -156,6 +156,10 @@ def crear_parser() -> argparse.ArgumentParser:
 
     his = sub.add_parser("historial", help="ver lo guardado en el historial")
     his.add_argument("-p", "--programa", help="ver los destinos de un programa")
+
+    sub.add_parser(
+        "demo", help="borrar el historial y cargar datos de ejemplo (usar con --db)"
+    )
     return parser
 
 
@@ -168,6 +172,11 @@ def main(argv: list[str] | None = None) -> None:
     elif args.comando == "historial":
         preparar_django(args.db)
         mostrar_historial(args.programa)
+    elif args.comando == "demo":
+        preparar_django(args.db)
+        from monitor_red.demo import cargar_demo
+
+        print(f"Datos de ejemplo cargados: {cargar_demo()} destinos.")
     else:
         programa = getattr(args, "programa", None)
         print(formatear_tabla(filtrar(obtener_conexiones(), programa)))
