@@ -6,7 +6,8 @@ from rest_framework.views import APIView
 
 from monitor_red.historial import resumen_por_programa
 from monitor_red.models import ConexionVista
-from monitor_red.serializers import ConexionVistaSerializer
+from monitor_red.recolector import obtener_conexiones
+from monitor_red.serializers import ConexionActivaSerializer, ConexionVistaSerializer
 
 
 class HistorialView(generics.ListAPIView):
@@ -38,3 +39,15 @@ class ProgramasView(APIView):
             for programa, destinos, ultima in resumen_por_programa()
         ]
         return Response(datos)
+
+
+class ActivasView(APIView):
+    """GET /api/activas/
+
+    Las conexiones abiertas en este momento, leídas con psutil en cada
+    petición. El panel la consulta cada pocos segundos para la tabla en vivo.
+    """
+
+    def get(self, request):
+        conexiones = sorted(obtener_conexiones(), key=lambda c: c.programa.lower())
+        return Response(ConexionActivaSerializer(conexiones, many=True).data)
