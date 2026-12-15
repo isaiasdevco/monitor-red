@@ -5,21 +5,34 @@ import { useCallback, useEffect, useState } from 'react'
 export function useConsulta(consultar, cadaMs) {
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState(null)
-
-  const recargar = useCallback(async () => {
-    try {
-      setDatos(await consultar())
-      setError(null)
-    } catch (e) {
-      setError(e)
-    }
-  }, [consultar])
+  const [vuelta, setVuelta] = useState(0)
 
   useEffect(() => {
-    recargar()
-    const id = setInterval(recargar, cadaMs)
-    return () => clearInterval(id)
-  }, [recargar, cadaMs])
+    // Si el componente se desmonta mientras espera la respuesta, no se
+    // actualiza el estado (evita el aviso de React y datos de otra consulta).
+    let cancelada = false
+
+    async function ejecutar() {
+      try {
+        const resultado = await consultar()
+        if (!cancelada) {
+          setDatos(resultado)
+          setError(null)
+        }
+      } catch (e) {
+        if (!cancelada) setError(e)
+      }
+    }
+
+    ejecutar()
+    const id = setInterval(ejecutar, cadaMs)
+    return () => {
+      cancelada = true
+      clearInterval(id)
+    }
+  }, [consultar, cadaMs, vuelta])
+
+  const recargar = useCallback(() => setVuelta((v) => v + 1), [])
 
   return { datos, error, recargar }
 }

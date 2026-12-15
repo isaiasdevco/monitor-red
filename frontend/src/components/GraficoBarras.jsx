@@ -1,19 +1,8 @@
+import { agruparResto } from '../graficos'
+
 // Gráfico de barras horizontales hecho con HTML y CSS.
 // Se eligieron barras horizontales porque los nombres de programas son largos
-// y así se leen completos. Se muestran los primeros `maximo` y el resto se
-// suma en "Otros" para que el gráfico no crezca sin fin.
-
-export function agruparResto(filas, maximo) {
-  if (filas.length <= maximo) return filas
-  const primeras = filas.slice(0, maximo - 1)
-  const resto = filas.slice(maximo - 1)
-  const total = resto.reduce((suma, f) => suma + f.valor, 0)
-  return [
-    ...primeras,
-    { etiqueta: `Otros (${resto.length})`, valor: total, detalle: 'Suma del resto' },
-  ]
-}
-
+// y así se leen completos.
 export default function GraficoBarras({ titulo, unidad, filas, maximo = 10 }) {
   const visibles = agruparResto(filas, maximo)
   const mayor = Math.max(1, ...visibles.map((f) => f.valor))
