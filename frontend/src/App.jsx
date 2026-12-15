@@ -1,4 +1,10 @@
-import { obtenerActivas, obtenerPaises, obtenerProgramas } from './api'
+import {
+  obtenerActivas,
+  obtenerAlertasPendientes,
+  obtenerPaises,
+  obtenerProgramas,
+} from './api'
+import Alertas from './components/Alertas'
 import GraficoBarras from './components/GraficoBarras'
 import TablaActivas from './components/TablaActivas'
 import { useConsulta } from './hooks/useConsulta'
@@ -13,6 +19,7 @@ export default function App() {
   const activas = useConsulta(obtenerActivas, 3000)
   const programas = useConsulta(obtenerProgramas, 10000)
   const paises = useConsulta(obtenerPaises, 10000)
+  const alertas = useConsulta(obtenerAlertasPendientes, 5000)
 
   const filasProgramas = (programas.datos ?? []).map((p) => ({
     etiqueta: p.programa,
@@ -38,6 +45,8 @@ export default function App() {
           <code>uv run python manage.py runserver</code>?
         </p>
       )}
+
+      <Alertas alertas={alertas.datos ?? []} alCambiar={alertas.recargar} />
 
       <div className="graficos">
         <GraficoBarras
